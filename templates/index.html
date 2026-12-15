@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="TempFile Share - Lightweight temporary file sharing with one-time access codes">
+    <title>TempFile Share - Share Files Securely with One-Time Links</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📁</text></svg>">
+</head>
+<body>
+    <div class="corner-deco"></div>
+    <div class="corner-deco br"></div>
+    <div class="scanline"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo-tag">// FILE TRANSFER SYSTEM</div>
+            <h1>TEMPFILE <span>SHARE</span></h1>
+            <p class="header-sub">ONE DOWNLOAD · AUTOMATIC EXPIRY</p>
+        </header>
+
+        <main>
+            <section class="upload-section">
+                <div class="section-title">UPLOAD MODULE</div>
+
+                <form id="uploadForm" class="upload-form"
+                      data-max-size="{{ max_size }}" method="post" enctype="multipart/form-data" action="/upload"
+                      data-max-ttl-hours="{{ max_ttl_hours }}"
+                      data-default-ttl-hours="{{ default_ttl_hours }}">
+                    <div class="form-group">
+                        <label for="fileInput" class="file-label" tabindex="0" role="button">
+                            <span class="file-icon">📄</span>
+                            <span id="selection">Choose a file or drag & drop here</span>
+                            <span class="file-hint">Max {{ '%g'|format(max_size_mb) }} MiB</span>
+                        </label>
+                        <input type="file" id="fileInput" name="file" required accept="*/*" hidden>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ttlInput">Expiration (hours)</label>
+                            <input type="number" id="ttlInput" name="ttl_hours"
+                                   min="1" max="{{ max_ttl_hours }}" value="{{ default_ttl_hours }}">
+                            <small>Anyone with the link can claim the file once. Share it privately.</small>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="btn btn-primary btn-lg">
+                        <span class="btn-text">📤 UPLOAD & GENERATE LINK</span>
+                        <span class="btn-loading hidden">⏳ PROCESSING...</span>
+                    </button>
+                </form>
+
+                <div id="error" class="error hidden" role="alert"></div>
+
+                <div id="result" class="result hidden">
+                    <h2>✓ UPLOAD COMPLETE</h2>
+                    <p class="result-desc">Your file is ready to share. This link works <strong>once</strong> and expires automatically.</p>
+
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <label>Access Code:</label>
+                            <div class="code-display">
+                                <code id="accessCode"></code>
+                                <button type="button" class="btn btn-sm" id="copyCode">COPY</button>
+                            </div>
+                        </div>
+                        <div class="result-item">
+                            <label>Download Link:</label>
+                            <div class="code-display">
+                                <code id="downloadLink"></code>
+                                <button type="button" class="btn btn-sm" id="copyLink">COPY</button>
+                            </div>
+                        </div>
+                        <div class="result-item">
+                            <label>File:</label>
+                            <span id="fileName"></span>
+                        </div>
+                        <div class="result-item">
+                            <label>Size:</label>
+                            <span id="fileSize"></span>
+                        </div>
+                        <div class="result-item">
+                            <label>Expires:</label>
+                            <span id="expiresAt"></span>
+                        </div>
+                    </div>
+
+                    <div class="result-actions">
+                        <a href="#" id="testLink" class="btn btn-secondary" target="_blank" rel="noopener">PREVIEW LINK</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="api-section">
+                <h2>Receive a file</h2>
+                <form id="receive">
+                    <label for="code">Have a code instead of a link?</label>
+                    <input id="code" required autocomplete="off" pattern="[A-Za-z0-9_\-]{32}" placeholder="32-character access code">
+                    <button class="btn btn-secondary">Preview file</button>
+                </form>
+                <details>
+                    <summary>Upload with curl</summary>
+                    <pre><code>curl -F "file=@document.pdf" -F "ttl_hours=2" {{ base_url }}/api/upload</code></pre>
+                </details>
+            </section>
+        </main>
+
+        <footer>
+            <p>TempFile Share — Self-hosted file sharing · Encrypted at rest</p>
+            <p><a href="https://github.com/TheMille-Dev/tempfile-share" target="_blank" rel="noopener">VIEW ON GITHUB</a></p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

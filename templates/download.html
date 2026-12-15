@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download - TempFile Share</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📁</text></svg>">
+</head>
+<body>
+    <div class="corner-deco"></div>
+    <div class="corner-deco br"></div>
+    <div class="scanline"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo-tag">// FILE TRANSFER SYSTEM</div>
+            <h1>TEMPFILE <span>SHARE</span></h1>
+            <p class="header-sub">ONE DOWNLOAD · AUTOMATIC EXPIRY</p>
+        </header>
+
+        <main class="download-page">
+            <div class="section-title">DOWNLOAD CONFIRMATION</div>
+
+            <div class="file-card">
+                <div class="file-icon">📄</div>
+                <div class="file-info">
+                    <h2 id="fileName">{{ original_name }}</h2>
+                    <p class="file-size">{{ size | filesizeformat(true) }}</p>
+                </div>
+            </div>
+
+            <p class="warning">This link works <strong>only once</strong>. Starting the download consumes the link, even if the transfer is interrupted.</p>
+
+            <div class="actions">
+                <form method="post" action="{{ url_for('download_file', code=access_code) }}">
+                    <button class="btn btn-primary btn-lg" type="submit">
+                    DOWNLOAD FILE</button>
+                </form>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary btn-lg">UPLOAD ANOTHER FILE</a>
+            </div>
+        </main>
+
+        <footer>
+            <p>TempFile Share — Self-hosted file sharing · Encrypted at rest</p>
+            <p><a href="https://github.com/TheMille-Dev/tempfile-share" target="_blank" rel="noopener">VIEW ON GITHUB</a></p>
+        </footer>
+    </div>
+</body>
+</html>

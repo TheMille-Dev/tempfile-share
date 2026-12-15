@@ -1,0 +1,10 @@
+*
+!app/
+!app/*.py
+!templates/
+!templates/*.html
+!static/
+!static/*.css
+!static/*.js
+!requirements.txt
+**/__pycache__/

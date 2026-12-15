@@ -1,0 +1,20 @@
+[Unit]
+Description=TempFile Share
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=tempfile-share
+WorkingDirectory=/opt/tempfile-share
+EnvironmentFile=/etc/tempfile-share.env
+Environment=STORAGE_DIR=/var/lib/tempfile-share
+ExecStart=/opt/tempfile-share/.venv/bin/gunicorn --bind 127.0.0.1:8080 --threads 2 --timeout 120 "app.main:create_app()"
+UMask=0077
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
