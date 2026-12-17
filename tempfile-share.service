@@ -5,6 +5,7 @@ After=network.target
 [Service]
 DynamicUser=yes
 StateDirectory=tempfile-share
+StateDirectoryMode=0700
 WorkingDirectory=/opt/tempfile-share
 EnvironmentFile=/etc/tempfile-share.env
 Environment=STORAGE_DIR=/var/lib/tempfile-share
