@@ -1,4 +1,4 @@
-// TempFile Share - Frontend JavaScript (Cyberpunk/Terminal Aesthetic)
+// TempFile Share — upload and preview.
 (function() {
     'use strict';
 
@@ -7,6 +7,7 @@
     const fileInput = document.getElementById('fileInput');
     const fileLabel = document.querySelector('.file-label');
     const submitBtn = document.getElementById('submitBtn');
+    const ttlInput = document.getElementById('ttlInput');
     const btnText = submitBtn.querySelector('.btn-text');
     const btnLoading = submitBtn.querySelector('.btn-loading');
     const errorDiv = document.getElementById('error');
@@ -20,7 +21,6 @@
 
     // Config from form data attributes
     const MAX_SIZE_BYTES = Number(form.dataset.maxSize);
-    const MAX_SIZE_MB = MAX_SIZE_BYTES / 1048576;
 
     document.querySelector('#receive').addEventListener('submit', event => {
         event.preventDefault();
@@ -79,23 +79,31 @@
 
     function handleDrop(e) {
         const files = e.dataTransfer.files;
-        if (!submitBtn.disabled && files.length === 1) {
-            fileInput.files = files;
-            handleFileSelect({ target: fileInput });
+        if (submitBtn.disabled) return;
+        if (files.length !== 1) {
+            resetSelection();
+            showError('Drop one file at a time.');
+            return;
         }
+        fileInput.files = files;
+        handleFileSelect({ target: fileInput });
+    }
+
+    function resetSelection() {
+        selectedFile = null;
+        fileInput.value = '';
+        updateFileLabel('');
+        hideResult();
     }
 
     function handleFileSelect(e) {
         const file = e.target.files[0];
-        selectedFile = null;
         hideResult();
-        if (!file) return;
-
-        // Validate size
-        if (file.size > MAX_SIZE_BYTES) {
-            showError(`File too large. Maximum size is ${MAX_SIZE_MB} MB.`);
-            fileInput.value = '';
-            updateFileLabel('');
+        if (!file || !file.size || file.size > MAX_SIZE_BYTES) {
+            resetSelection();
+            showError(file && file.size > MAX_SIZE_BYTES
+                ? `File too large. Maximum size is ${formatBytes(MAX_SIZE_BYTES)}.`
+                : 'Select a non-empty file.');
             return;
         }
 
@@ -119,8 +127,10 @@
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
 
+            if (submitBtn.disabled) return;
             if (!selectedFile) {
                 showError('Please select a file first.');
+                fileLabel.focus();
                 return;
             }
 
@@ -130,7 +140,7 @@
 
             const formData = new FormData();
             formData.append('file', selectedFile);
-            formData.append('ttl_hours', document.getElementById('ttlInput').value);
+            formData.append('ttl_hours', ttlInput.value);
 
             try {
                 const response = await fetch('/upload', {
@@ -138,15 +148,23 @@
                     body: formData
                 });
 
-                const data = await response.json();
-
+                // A gateway can return an HTML error page instead of API JSON.
+                const data = await response.json().catch(() => null);
                 if (!response.ok) {
-                    throw new Error(data.error || 'Upload failed');
+                    const fallback = response.status === 413
+                        ? 'This file is larger than the server allows.'
+                        : `Upload failed (HTTP ${response.status}). Please try again later.`;
+                    showError(data?.error || fallback);
+                    return;
+                }
+                if (!data?.access_code || !data?.download_url) {
+                    showError('The upload could not be confirmed. No link is available.');
+                    return;
                 }
 
                 showResult(data);
-            } catch (err) {
-                showError(err.message);
+            } catch {
+                showError('Connection lost. The upload could not be confirmed.');
             } finally {
                 setLoading(false);
             }
@@ -156,6 +174,8 @@
     function setLoading(loading) {
         submitBtn.disabled = loading;
         fileInput.disabled = loading;
+        ttlInput.disabled = loading;
+        form.setAttribute('aria-busy', String(loading));
         btnText.classList.toggle('hidden', loading);
         btnLoading.classList.toggle('hidden', !loading);
         document.body.classList.toggle('scanning', loading);
@@ -179,6 +199,9 @@
     }
 
     function hideResult() {
+        accessCodeEl.textContent = '';
+        downloadLinkEl.textContent = '';
+        testLink?.removeAttribute('href');
         resultDiv.classList.remove('visible');
         resultDiv.classList.add('hidden');
     }
@@ -195,7 +218,7 @@
     function formatBytes(bytes) {
         if (bytes === 0) return '0 Bytes';
         const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const sizes = ['Bytes', 'KiB', 'MiB', 'GiB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
@@ -218,6 +241,7 @@
 
         const toast = document.createElement('div');
         toast.className = 'toast';
+        toast.setAttribute('role', 'status');
         toast.textContent = message;
         document.body.appendChild(toast);
 

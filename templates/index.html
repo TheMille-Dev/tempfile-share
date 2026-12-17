@@ -24,6 +24,10 @@
             <section class="upload-section">
                 <div class="section-title">UPLOAD MODULE</div>
 
+                <noscript>
+                    <p class="warning">Enable JavaScript to upload or paste a code here.
+                    You can still open a full download link or use curl below.</p>
+                </noscript>
                 <form id="uploadForm" class="upload-form"
                       data-max-size="{{ max_size }}" method="post" enctype="multipart/form-data" action="/upload"
                       data-max-ttl-hours="{{ max_ttl_hours }}"
@@ -32,17 +36,18 @@
                         <label for="fileInput" class="file-label" tabindex="0" role="button">
                             <span class="file-icon">📄</span>
                             <span id="selection">Choose a file or drag & drop here</span>
-                            <span class="file-hint">Max {{ '%g'|format(max_size_mb) }} MiB</span>
+                            <span class="file-hint">Max {{ max_size | filesizeformat(true) }}</span>
                         </label>
-                        <input type="file" id="fileInput" name="file" required accept="*/*" hidden>
+                        <input type="file" id="fileInput" name="file" hidden>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
                             <label for="ttlInput">Expiration (hours)</label>
                             <input type="number" id="ttlInput" name="ttl_hours"
-                                   min="1" max="{{ max_ttl_hours }}" value="{{ default_ttl_hours }}">
-                            <small>Anyone with the link can claim the file once. Share it privately.</small>
+                                   required min="1" step="1" max="{{ max_ttl_hours }}" value="{{ default_ttl_hours }}">
+                            <small>Anyone with the link can claim the file once. Share it privately.
+                                Files are encrypted on disk, but the server operator can read them.</small>
                         </div>
                     </div>
 
@@ -54,7 +59,7 @@
 
                 <div id="error" class="error hidden" role="alert"></div>
 
-                <div id="result" class="result hidden">
+                <div id="result" class="result hidden" role="status">
                     <h2>✓ UPLOAD COMPLETE</h2>
                     <p class="result-desc">Your file is ready to share. This link works <strong>once</strong> and expires automatically.</p>
 
@@ -63,14 +68,14 @@
                             <label>Access Code:</label>
                             <div class="code-display">
                                 <code id="accessCode"></code>
-                                <button type="button" class="btn btn-sm" id="copyCode">COPY</button>
+                                <button type="button" class="btn btn-sm" id="copyCode" aria-label="Copy access code">COPY</button>
                             </div>
                         </div>
                         <div class="result-item">
                             <label>Download Link:</label>
                             <div class="code-display">
                                 <code id="downloadLink"></code>
-                                <button type="button" class="btn btn-sm" id="copyLink">COPY</button>
+                                <button type="button" class="btn btn-sm" id="copyLink" aria-label="Copy download link">COPY</button>
                             </div>
                         </div>
                         <div class="result-item">
@@ -97,7 +102,7 @@
                 <h2>Receive a file</h2>
                 <form id="receive">
                     <label for="code">Have a code instead of a link?</label>
-                    <input id="code" required autocomplete="off" pattern="[A-Za-z0-9_\-]{32}" placeholder="32-character access code">
+                    <input id="code" required autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" pattern="[A-Za-z0-9_\-]{32}" placeholder="32-character access code">
                     <button class="btn btn-secondary">Preview file</button>
                 </form>
                 <details>

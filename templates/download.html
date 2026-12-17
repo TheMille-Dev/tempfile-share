@@ -27,6 +27,7 @@
                 <div class="file-info">
                     <h2 id="fileName">{{ original_name }}</h2>
                     <p class="file-size">{{ size | filesizeformat(true) }}</p>
+                    <p>Expires <time datetime="{{ expires_at }}">{{ expires_at[:10] }} {{ expires_at[11:19] }} UTC</time></p>
                 </div>
             </div>
 

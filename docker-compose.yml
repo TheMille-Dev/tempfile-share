@@ -9,11 +9,15 @@ services:
       BASE_URL: ${BASE_URL:-http://localhost:8080}
       MAX_FILE_SIZE: ${MAX_FILE_SIZE:-104857600}
       MAX_STORAGE_SIZE: ${MAX_STORAGE_SIZE:-1073741824}
+      MAX_ACTIVE_SHARES: ${MAX_ACTIVE_SHARES:-10000}
       DEFAULT_TTL: ${DEFAULT_TTL:-3600}
       MAX_TTL: ${MAX_TTL:-86400}
       CLEANUP_INTERVAL: ${CLEANUP_INTERVAL:-300}
     volumes:
       - shares-v2:/app/storage
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 

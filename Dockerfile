@@ -2,7 +2,7 @@ FROM python:3.14-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 STORAGE_DIR=/app/storage
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && mkdir storage && chown 10001:10001 storage
+RUN pip install --no-cache-dir -r requirements.txt && mkdir -m 0700 storage && chown 10001:10001 storage
 COPY app/ app/
 COPY templates/ templates/
 COPY static/ static/
