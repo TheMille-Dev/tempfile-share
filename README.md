@@ -103,6 +103,14 @@ Compose uses a named volume, a read-only container filesystem and a temporary
 `/tmp` mount. Use a single host with a local filesystem. Never place the
 database under `static/`. Keep file sizes below both your process memory
 budget and the SQLite row limit. For larger uploads, adjust proxy limits too.
+
+The encrypted body is written directly into a SQLite BLOB in the same
+transaction as the quota check. A failed write rolls back the allocation.
+This avoids extra whole-file copies but is **not streaming**: the server
+still holds plaintext and ciphertext while processing a file. Budget for
+at least twice the maximum file size per concurrent transfer, plus worker
+and database overhead. Verify actual memory use under your expected load.
+
 For Linux installations the example [systemd unit](tempfile-share.service)
 expects the checkout and virtual environment under `/opt/tempfile-share`
 and a protected `/etc/tempfile-share.env`. The [Nginx snippet](nginx.conf)

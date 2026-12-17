@@ -1,6 +1,8 @@
 """Operational behavior through the same HTTP handlers used in deployment."""
 
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from io import BytesIO
 from pathlib import Path
 from threading import Barrier
@@ -192,3 +194,47 @@ def test_unexpected_error_does_not_log_the_code(settings, monkeypatch, caplog):
     assert response.status_code == 500
     assert "Unhandled RuntimeError in file_info" in caplog.text
     assert code not in caplog.text
+
+
+def test_interrupted_blob_write_does_not_consume_a_slot(settings, monkeypatch):
+    app = create_app(settings, background=False)
+    client = app.test_client()
+    store = app.extensions["shares"]
+    transaction = store.transaction
+
+    class InterruptedWrite:
+        def __init__(self, db):
+            self.execute = db.execute
+            self.db = db
+
+        def blobopen(self, table, column, rowid):
+            with self.db.blobopen(table, column, rowid) as blob:
+                blob.write(b"partial")
+            raise sqlite3.OperationalError("simulated storage interruption")
+
+    @contextmanager
+    def interrupted():
+        with transaction() as db:
+            yield InterruptedWrite(db)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "transaction", interrupted)
+        assert send(client).status_code == 503
+    assert client.get("/health").status_code == 200
+    assert send(client).status_code == 200
+
+
+def test_incomplete_blob_is_not_consumed(settings):
+    app = create_app(settings, background=False)
+    client = app.test_client()
+    code = send(client).json["access_code"]
+    store = app.extensions["shares"]
+    with store.transaction() as db:
+        body = db.execute("SELECT body FROM shares").fetchone()[0]
+        db.execute("UPDATE shares SET body=?", (body[:-1],))
+    claim = f"/d/{code}/download"
+    assert client.post(claim).status_code == 503
+    with store.transaction() as db:
+        assert db.execute("UPDATE shares SET body=?", (body,)).rowcount == 1
+    assert client.post(claim).data == b"sample"
+    assert client.post(claim).status_code == 404
