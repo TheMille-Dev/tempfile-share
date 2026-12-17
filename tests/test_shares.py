@@ -146,8 +146,12 @@ def test_binary_larger_than_multipart_buffer(settings):
     settings.update(MAX_FILE_SIZE=len(data), MAX_STORAGE_SIZE=2 * len(data))
     client = create_app(settings, background=False).test_client()
     result = upload(client, data=data, name="binary.bin")
-    assert result.status_code == 200
-    assert client.post("/d/" + result.json["access_code"] + "/download").data == data
+    # Werkzeug spools this multipart request to a temporary file.
+    with result, result.request.input_stream:
+        assert result.status_code == 200
+        code = result.json["access_code"]
+    with client.post(f"/d/{code}/download") as download:
+        assert download.data == data
 
 
 def test_corrupt_content_is_never_served(app):
